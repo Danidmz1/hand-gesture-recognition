@@ -39,16 +39,28 @@ async function loop(){
 async function predict() {
     const predictions = await model.predict(webcam.canvas);
 
+    const threshold = 0.70;
     let bestPrediction = predictions[0];
+    let result = "";
 
-    for (let i = 1; i < predictions.length; i++) {
+    for (let i = 0; i < predictions.length; i++) {
+        const confidence =
+            (predictions[i].probability * 100).toFixed(2);
+
+        result += predictions[i].className + ": " +
+                  confidence + "%<br>";
+
         if (predictions[i].probability > bestPrediction.probability) {
             bestPrediction = predictions[i];
         }
     }
 
-    const confidence = (bestPrediction.probability * 100).toFixed(2);
-
-    predictionContainer.textContent =
-        bestPrediction.className + " - " + confidence + "%";
+    if (bestPrediction.probability >= threshold) {
+        predictionContainer.innerHTML =
+            "Gesto detectado: " + bestPrediction.className +
+            "<br><br>" + result;
+    } else {
+        predictionContainer.innerHTML =
+            "Gesto desconocido<br><br>" + result;
+    }
 }
