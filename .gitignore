@@ -1,0 +1,15 @@
+# Training data
+*.tm
+*.zip
+*.jpg
+*.jpeg
+*.png
+*.webp
+dataset/
+
+# Editor configuration
+.vscode/
+
+# System files
+.DS_Store
+Thumbs.db
