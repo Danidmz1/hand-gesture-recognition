@@ -1,53 +1,129 @@
-body{
-    background-color :#0f172a;
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background-color: #0b1120;
     color: #f1f5f9;
     font-family: Arial, sans-serif;
-    text-align: center;
     margin: 0;
     padding: 40px 20px;
 }
 
-h1{
+header {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+h1 {
     font-size: 36px;
     margin-bottom: 10px;
 }
 
-p{
+header p {
     color: #94a3b8;
     font-size: 18px;
 }
 
-button{
-    background-color: #3b82f6;
-    color: white;
-    border: none;
-    padding: 12px 24px;
-    border-radius: 8px;
-    font-size: 16px;
-    cursor: pointer;
-    transition: background-color 0.3s;
+main {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 30px;
+    flex-wrap: wrap;
 }
 
-button:hover {
-    background-color: #2563eb;
+.card {
+    background-color: #151f32;
+    border: 1px solid #293548;
+    border-radius: 20px;
+    padding: 25px;
+    width: 450px;
+    max-width: 100%;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+}
+
+h2 {
+    font-size: 20px;
+    margin-top: 0;
+    margin-bottom: 20px;
 }
 
 #webcam-container {
-    margin: 30px auto;
-    max-width: 400px;
-    border-radius: 16px;
+    background-color: #080e1a;
+    aspect-ratio: 1;
+    border-radius: 12px;
     overflow: hidden;
+    margin-bottom: 20px;
 }
 
-#webcam-container canvas{
+#webcam-container canvas {
     display: block;
     width: 100%;
     height: auto;
 }
 
-#prediction-container {
-    font-size: 20px;
+button {
+    background-color: #15803d;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    width: 100%;
+    padding: 14px;
+    font-size: 16px;
     font-weight: bold;
-    margin-top: 20px;
+    cursor: pointer;
+    transition: background-color 0.3s;
 }
 
+button:hover {
+    background-color: #166534;
+}
+
+button.active {
+    background-color: #dc2626;
+}
+
+button.active:hover {
+    background-color: #b91c1c;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+#prediction-container {
+    color: #94a3b8;
+}
+
+.gesture {
+    color: #60a5fa;
+    font-size: 26px;
+    font-weight: bold;
+    margin-bottom: 30px;
+}
+
+.prediction {
+    margin-bottom: 22px;
+}
+
+.prediction-label {
+    display: flex;
+    justify-content: space-between;
+    color: #e2e8f0;
+    margin-bottom: 8px;
+}
+
+.progress-bar {
+    background-color: #293548;
+    height: 10px;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    background-color: #3b82f6;
+    height: 100%;
+    border-radius: 10px;
+}

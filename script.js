@@ -17,7 +17,7 @@ startButton.addEventListener("click", function() {
 
 async function init() {
     startButton.disabled = true;
-    startButton.textContent = "Iniciando cámara...";
+    startButton.textContent = "Starting Camera...";
 
     try {
         if (!model) {
@@ -36,31 +36,33 @@ async function init() {
 
         isRunning = true;
 
-        startButton.textContent = "Detener cámara";
+        startButton.textContent = "Stop Camera";
+        startButton.classList.add("active");
 
         animationId = window.requestAnimationFrame(loop);
 
     } catch (error) {
         console.error(error);
         webcam?.stop();
-        startButton.textContent = "Iniciar cámara";
-        predictionContainer.textContent = "Error al iniciar la cámara";
+        startButton.textContent = "Start Camera";
+        predictionContainer.textContent = "Unable to start camera";
     } finally {
         startButton.disabled = false;
     }
 }
 
-function stop(){
+function stop() {
     isRunning = false;
 
     window.cancelAnimationFrame(animationId);
-    
+
     webcam.stop();
 
     webcamContainer.innerHTML = "";
-    predicitionContainer.innerHTML = "";
+    predictionContainer.textContent = "Waiting for camera...";
 
-    startButton.textContent = "Iniciar cámara";
+    startButton.textContent = "Start Camera";
+    startButton.classList.remove("active");
 }
 
 async function loop() {
@@ -95,20 +97,36 @@ async function predict() {
         const confidence =
             (predictions[i].probability * 100).toFixed(2);
 
-        result += predictions[i].className + ": " +
-                  confidence + "%<br>";
-
         if (predictions[i].probability > bestPrediction.probability) {
             bestPrediction = predictions[i];
         }
+
+        result += `
+            <div class="prediction">
+                <div class="prediction-label">
+                    <span>${predictions[i].className}</span>
+                    <span>${confidence}%</span>
+                </div>
+
+                <div class="progress-bar">
+                    <div class="progress-fill"
+                         style="width: ${confidence}%">
+                    </div>
+                </div>
+            </div>
+        `;
     }
 
+    let gesture;
+
     if (bestPrediction.probability >= threshold) {
-        predictionContainer.innerHTML =
-            "Gesto detectado: " + bestPrediction.className +
-            "<br><br>" + result;
+        gesture = bestPrediction.className;
     } else {
-        predictionContainer.innerHTML =
-            "Gesto desconocido<br><br>" + result;
+        gesture = "Unknown";
     }
+
+    predictionContainer.innerHTML = `
+        <div class="gesture">${gesture}</div>
+        ${result}
+    `;
 }
