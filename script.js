@@ -1,43 +1,91 @@
 let model;
 let webcam;
+let isRunning = false;
+let animationId;
 
 const startButton = document.getElementById("start-button");
 const webcamContainer = document.getElementById("webcam-container");
 const predictionContainer = document.getElementById("prediction-container");
 
-startButton.addEventListener("click", init);
+startButton.addEventListener("click", function() {
+    if (isRunning) {
+        stop();
+    } else {
+        init();
+    }
+});
 
 async function init() {
     startButton.disabled = true;
-    startButton.textContent = "Cargando modelo...";
+    startButton.textContent = "Iniciando cámara...";
 
-    model = await tmImage.load(
-        "./model/model.json",
-        "./model/metadata.json"
-    );
+    try {
+        if (!model) {
+            model = await tmImage.load(
+                "./model/model.json",
+                "./model/metadata.json"
+            );
+        }
 
-    webcam = new tmImage.Webcam(400, 400, true);
+        webcam = new tmImage.Webcam(400, 400, true);
 
-    await webcam.setup();
-    await webcam.play();
+        await webcam.setup();
+        await webcam.play();
 
-    webcamContainer.appendChild(webcam.canvas);
+        webcamContainer.appendChild(webcam.canvas);
 
-    startButton.textContent = "Cámara activa";
-    
-    window.requestAnimationFrame(loop);
+        isRunning = true;
+
+        startButton.textContent = "Detener cámara";
+
+        animationId = window.requestAnimationFrame(loop);
+
+    } catch (error) {
+        console.error(error);
+        webcam?.stop();
+        startButton.textContent = "Iniciar cámara";
+        predictionContainer.textContent = "Error al iniciar la cámara";
+    } finally {
+        startButton.disabled = false;
+    }
 }
 
-async function loop(){
+function stop(){
+    isRunning = false;
+
+    window.cancelAnimationFrame(animationId);
+    
+    webcam.stop();
+
+    webcamContainer.innerHTML = "";
+    predicitionContainer.innerHTML = "";
+
+    startButton.textContent = "Iniciar cámara";
+}
+
+async function loop() {
+    if (!isRunning) {
+        return;
+    }
+
+    const currentWebcam = webcam;
+
     webcam.update();
 
     await predict();
 
-    window.requestAnimationFrame(loop);
+    if (isRunning && webcam === currentWebcam) {
+        animationId = window.requestAnimationFrame(loop);
+    }
 }
 
 async function predict() {
-    const predictions = await model.predict(webcam.canvas);
+    const currentWebcam = webcam;
+    const predictions = await model.predict(currentWebcam.canvas);
+
+    if (!isRunning || webcam !== currentWebcam) {
+        return;
+    }
 
     const threshold = 0.70;
     let bestPrediction = predictions[0];
