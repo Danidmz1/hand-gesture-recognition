@@ -11,6 +11,16 @@ const startButton = document.getElementById("start-button");
 const webcamContainer = document.getElementById("webcam-container");
 const predictionContainer = document.getElementById("prediction-container");
 
+
+const connections = [
+    [0, 1], [1, 2], [2, 3], [3, 4],
+    [0, 5], [5, 6], [6, 7], [7, 8],
+    [5, 9], [9, 10], [10, 11], [11, 12],
+    [9, 13], [13, 14], [14, 15], [15, 16],
+    [13, 17], [17, 18], [18, 19], [19, 20],
+    [0, 17]
+];
+
 startButton.addEventListener("click", function() {
     if (isRunning) {
         stop();
@@ -189,7 +199,14 @@ function detectHand() {
     if (results.landmarks.length > 0) {
         const landmarks = results.landmarks[0];
 
+        drawConnections(landmarks);
         drawLandmarks(landmarks);
+
+        const normalized = normalizeLandmarks(landmarks);
+
+        if(normalized != null){
+            //console.log(normalized);
+        }
     }
 }
 
@@ -205,4 +222,44 @@ function drawLandmarks(landmarks) {
         ctx.fill();
     }
 
+}
+
+function drawConnections(landmarks) {
+    ctx.strokeStyle = "3b82f6";
+    ctx.lineWidth = 3;
+
+    for(let i = 0; i < connections.length; i++) {
+        const start = landmarks[connections[i][0]];
+        const end = landmarks[connections[i][1]];
+
+        ctx.beginPath();
+        ctx.moveTo(start.x * overlay.width, start.y * overlay.height);
+        ctx.lineTo(end.x *overlay.width, end.y * overlay.height);
+        ctx.stroke();
+    }
+}
+
+function normalizeLandmarks(landmarks) {
+    const wrist = landmarks[0];
+    const middleBase = landmarks[9];
+
+    const distance = Math.sqrt(
+        (middleBase.x - wrist.x) ** 2 +
+        (middleBase.y - wrist.y) ** 2 +
+        (middleBase.z - wrist.z) ** 2
+    );
+
+    if (distance < 0.000001) {
+        return null;
+    }
+
+    const normalized = [];
+
+    for(let i = 0; i < landmarks.length; i++) {
+        const x = (landmarks[i].x - wrist.x) / distance;
+        const y = (landmarks[i].y -wrist.y) / distance;
+        const z = (landmarks[i].z -wrist.z) / distance;
+
+        normalized.push(x, y, z);
+    }
 }
