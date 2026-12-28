@@ -2,6 +2,10 @@ let model;
 let webcam;
 let isRunning = false;
 let animationId;
+let handLandmarker;
+let overlay;
+let ctx;
+
 
 const startButton = document.getElementById("start-button");
 const webcamContainer = document.getElementById("webcam-container");
@@ -27,12 +31,26 @@ async function init() {
             );
         }
 
+        if(!handLandmarker) {
+            await initMediaPipe();
+        }
+
         webcam = new tmImage.Webcam(400, 400, true);
 
         await webcam.setup();
         await webcam.play();
 
         webcamContainer.appendChild(webcam.canvas);
+
+        overlay = document.createElement("canvas");
+
+        overlay.id = "overlay";
+        overlay.width = webcam.canvas.width;
+        overlay.height = webcam.canvas.height;
+
+        webcamContainer.appendChild(overlay);
+
+        ctx = overlay.getContext("2d");
 
         isRunning = true;
 
@@ -77,6 +95,8 @@ async function loop() {
     await predict();
 
     if (isRunning && webcam === currentWebcam) {
+        detectHand();
+
         animationId = window.requestAnimationFrame(loop);
     }
 }
@@ -129,4 +149,60 @@ async function predict() {
         <div class="gesture">${gesture}</div>
         ${result}
     `;
+}
+
+async function initMediaPipe() {
+    
+    const { HandLandmarker, FilesetResolver } =
+        await import (
+            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs"
+        );
+
+    const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+    );
+
+    handLandmarker = await HandLandmarker.createFromOptions(
+        vision,
+        {
+            baseOptions: {
+                modelAssetPath:
+                    "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
+            },
+
+            runningMode: "VIDEO",
+            numHands: 1
+        }
+    );
+
+    console.log("MediaPipe loaded successfully");
+}
+
+function detectHand() {
+    const results = handLandmarker.detectForVideo(
+        webcam.canvas,
+        performance.now()
+    );
+
+    ctx.clearRect(0, 0, overlay.width, overlay.height);
+
+    if (results.landmarks.length > 0) {
+        const landmarks = results.landmarks[0];
+
+        drawLandmarks(landmarks);
+    }
+}
+
+function drawLandmarks(landmarks) {
+    ctx.fillStyle = "#00ff88";
+
+    for (let i = 0; i < landmarks.length; i++) {
+        const x = landmarks[i].x * overlay.width;
+        const y = landmarks[i].y * overlay.height;
+
+        ctx.beginPath();
+        ctx.arc(x, y, 7, 0, 2 * Math.PI);
+        ctx.fill();
+    }
+
 }
