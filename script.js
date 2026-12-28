@@ -11,6 +11,11 @@ const startButton = document.getElementById("start-button");
 const webcamContainer = document.getElementById("webcam-container");
 const predictionContainer = document.getElementById("prediction-container");
 
+const dataset = [];
+const sampleCounts = [0, 0, 0, 0];
+
+let currentLabel = null;
+let lastSampleTime = 0;
 
 const connections = [
     [0, 1], [1, 2], [2, 3], [3, 4],
@@ -205,7 +210,7 @@ function detectHand() {
         const normalized = normalizeLandmarks(landmarks);
 
         if(normalized != null){
-            //console.log(normalized);
+            collectSample(normalized);
         }
     }
 }
@@ -262,4 +267,75 @@ function normalizeLandmarks(landmarks) {
 
         normalized.push(x, y, z);
     }
+    
+    return normalized;
 }
+
+document.addEventListener("keydown", function(event) {
+    if (event.key >= "1" && event.key <= "4" && event.key.length === 1) {
+        currentLabel = Number(event.key) -1;
+    }
+});
+
+document.addEventListener("keyup", function(event) {
+    if(Number(event.key) -1 === currentLabel) {
+        currentLabel = null;
+    }
+});
+
+window.addEventListener("blur", function() {
+    currentLabel = null;
+})
+
+function collectSample(normalized) {
+    if(currentLabel === null){
+        return;
+    }
+
+    const now = performance.now();
+
+    if(now - lastSampleTime < 100) {
+        return;
+    }
+
+    dataset.push({
+        features: normalized,
+        label: currentLabel
+    });
+    sampleCounts[currentLabel]++;
+
+    lastSampleTime = now;
+
+    console.log("Muestras:", [...sampleCounts]);
+}
+
+function exportDataset() {
+    if(dataset.length === 0) {
+        console.log("No samples collected");
+        return;
+    }
+
+    const json = JSON.stringify(dataset);
+
+    const blob = new Blob([json], {
+        type: "apllication/json"
+    });
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "dataset.json";
+    
+    link.click();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.addEventListener("keydown", function(event) {
+    if(event.key.toLowerCase() === "s" && !event.repeat
+        && !event.ctrlKey && !event.metaKey) {
+            exportDataset();
+        }
+});
