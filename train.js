@@ -56,9 +56,13 @@ async function main() {
     await evaluateModel(model, testData);
 
     await confusionMatrix(model, testData);
+
+    await model.save("downloads://gesture-model");
 }
 
-main();
+const trainButton = document.getElementById("train-button");
+
+trainButton.addEventListener("click", main);
 
 function prepareData(data) {
     const features = [];

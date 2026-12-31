@@ -14,6 +14,7 @@ const predictionContainer = document.getElementById("prediction-container");
 const dataset = [];
 const sampleCounts = [0, 0, 0, 0];
 
+const classNames = ["Open", "Fist", "Victory", "ThumbsUp"];
 let currentLabel = null;
 let lastSampleTime = 0;
 
@@ -40,10 +41,11 @@ async function init() {
 
     try {
         if (!model) {
-            model = await tmImage.load(
-                "./model/model.json",
-                "./model/metadata.json"
-            );
+           model = await tf.loadLayersModel(
+                "./landmark-model/gesture-model.json"
+           );
+
+           model.summary();
         }
 
         if(!handLandmarker) {
@@ -106,8 +108,6 @@ async function loop() {
     const currentWebcam = webcam;
 
     webcam.update();
-
-    await predict();
 
     if (isRunning && webcam === currentWebcam) {
         detectHand();
@@ -193,7 +193,7 @@ async function initMediaPipe() {
     console.log("MediaPipe loaded successfully");
 }
 
-function detectHand() {
+async function detectHand() {
     const results = handLandmarker.detectForVideo(
         webcam.canvas,
         performance.now()
@@ -211,7 +211,12 @@ function detectHand() {
 
         if(normalized != null){
             collectSample(normalized);
+            await predictLandmarks(normalized);
         }
+    } else {
+        predictionContainer.innerHTML = `
+        <div class="gesture">None</div>
+        `;
     }
 }
 
@@ -339,3 +344,60 @@ document.addEventListener("keydown", function(event) {
             exportDataset();
         }
 });
+
+async function predictLandmarks(normalized) {
+    const input = tf.tensor2d([normalized]);
+
+    const output = model.predict(input);
+
+    const probabilities = await output.data();
+
+    input.dispose();
+    output.dispose();
+
+    displayPredictions(probabilities);
+}
+
+function displayPredictions(probabilities) {
+    const threshold = 0.70;
+    let bestIndex = 0;
+    let result = "";
+
+    for(let i = 1; i < probabilities.length; i++){
+        if(probabilities[i]> probabilities[bestIndex]){
+            bestIndex = i;
+        }
+    }
+
+    let gesture;
+
+    if(probabilities[bestIndex]>=threshold) {
+        gesture = classNames[bestIndex]; 
+    } else{
+        gesture = "Unknown";
+    }
+
+    for (let i = 0; i < probabilities.length; i++) {
+    const confidence = (probabilities[i] * 100).toFixed(2);
+
+        result += `
+            <div class="prediction">
+                <div class="prediction-label">
+                    <span>${classNames[i]}</span>
+                    <span>${confidence}%</span>
+                </div>
+
+                <div class="progress-bar">
+                    <div class="progress-fill"
+                        style="width: ${confidence}%">
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    predictionContainer.innerHTML = `
+    <div class="gesture">${gesture}</div>
+    ${result}
+    `;
+}
