@@ -20,6 +20,9 @@ const classNames = ["Open", "Fist", "Victory", "ThumbsUp"];
 let currentLabel = null;
 let lastSampleTime = 0;
 
+const predictionHistory = [];
+const windowSize = 7;
+
 const connections = [
     [0, 1], [1, 2], [2, 3], [3, 4],
     [0, 5], [5, 6], [6, 7], [7, 8],
@@ -51,7 +54,7 @@ async function init() {
 
         if (!landmarkModel) {
            landmarkModel = await tf.loadLayersModel(
-                "./landmark-model/gesture-model.json"
+                "./rotated-model/gesture-model.json"
            );
         }
 
@@ -224,6 +227,7 @@ async function detectHand() {
             await predictLandmarks(normalized);
         }
     } else {
+        predictionHistory.length = 0;
         landmarkPredictionContainer.innerHTML = `
         <div class="gesture">None</div>
         `;
@@ -387,6 +391,8 @@ function displayPredictions(probabilities) {
         gesture = "Unknown";
     }
 
+    const stableGesture = stabilizePrediction(gesture);
+
     for (let i = 0; i < probabilities.length; i++) {
     const confidence = (probabilities[i] * 100).toFixed(2);
 
@@ -407,7 +413,39 @@ function displayPredictions(probabilities) {
     }
 
     landmarkPredictionContainer.innerHTML = `
-    <div class="gesture">${gesture}</div>
+    <div class="gesture">${stableGesture}</div>
     ${result}
     `;
+}
+
+function stabilizePrediction(gesture) {
+    predictionHistory.push(gesture);
+
+    if(predictionHistory.length > windowSize){
+        predictionHistory.shift();
+    }
+
+    const counts = {};
+
+    for (let i = 0; i < predictionHistory.length; i++) {
+        const current = predictionHistory[i];
+        
+        if (counts[current] === undefined){
+            counts[current] = 1;
+        } else {
+            counts[current]++;
+        }
+    }
+
+    let bestGesture = null;
+    let maxCount = 0;
+
+    for(const key in counts) {
+        if(counts[key]>maxCount){
+            maxCount=counts[key];
+            bestGesture = key;
+        }
+    }
+
+    return bestGesture;
 }

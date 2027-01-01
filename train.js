@@ -37,7 +37,9 @@ async function main() {
 
     const { train, validation, test } = splitDataset(data);
 
-    const trainData = createTensors(train);
+    const augmentedTrain = augmentDataset(train);
+
+    const trainData = createTensors(augmentedTrain);
 
     const validationData = createTensors(validation);
 
@@ -92,6 +94,59 @@ function splitDataset(data) {
     }
     
     return { train, validation, test };
+}
+
+function mirrorLandmarks(features) {
+    const mirrored = [...features];
+
+    for(let i = 0; i < features.length; i += 3 ) {
+        mirrored[i] = mirrored[i] * (-1);
+    }
+    
+    return mirrored;
+}
+
+function rotateLandmarks(features, angle){
+    const rotated = [...features];
+
+    const radians = angle * Math.PI / 180;
+    
+    const cos = Math.cos(radians);
+    const sin = Math.sin(radians);
+
+    for (let i = 0; i < features.length; i += 3) {
+        const x = features[i];
+        const y = features[i+1];
+
+        rotated[i] = x * cos - y * sin;
+
+        rotated[i+1] = x * sin + y * cos;
+    }
+    
+    return rotated;
+}
+
+function augmentDataset(data) {
+    const augmented = [];
+    const angles = [-30, -15, 0, 15, 30];
+
+    for(let i = 0; i < data.length; i++) {
+        const original = data[i].features;
+        const mirrored = mirrorLandmarks(original);
+
+        for (let j = 0; j < angles.length; j++) {
+            augmented.push({
+            features: rotateLandmarks(original,angles[j]),
+            label: data[i].label
+            });
+            augmented.push({
+            features: rotateLandmarks(mirrored,angles[j]),
+            label: data[i].label
+            });
+        }
+    }
+
+    return augmented;
 }
 
 function createTensors(data) {
