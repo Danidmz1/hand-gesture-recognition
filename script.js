@@ -1,4 +1,5 @@
-let model;
+let tmModel;
+let landmarkModel;
 let webcam;
 let isRunning = false;
 let animationId;
@@ -9,7 +10,8 @@ let ctx;
 
 const startButton = document.getElementById("start-button");
 const webcamContainer = document.getElementById("webcam-container");
-const predictionContainer = document.getElementById("prediction-container");
+const tmPredictionContainer = document.getElementById("tm-prediction-container");
+const landmarkPredictionContainer = document.getElementById("landmark-prediction-container");
 
 const dataset = [];
 const sampleCounts = [0, 0, 0, 0];
@@ -40,12 +42,17 @@ async function init() {
     startButton.textContent = "Starting Camera...";
 
     try {
-        if (!model) {
-           model = await tf.loadLayersModel(
+        if (!tmModel) {
+           tmModel = await tmImage.load(
+                "./model/model.json",
+                "./model/metadata.json"
+           );
+        }
+
+        if (!landmarkModel) {
+           landmarkModel = await tf.loadLayersModel(
                 "./landmark-model/gesture-model.json"
            );
-
-           model.summary();
         }
 
         if(!handLandmarker) {
@@ -80,7 +87,8 @@ async function init() {
         console.error(error);
         webcam?.stop();
         startButton.textContent = "Start Camera";
-        predictionContainer.textContent = "Unable to start camera";
+        tmPredictionContainer.textContent = "Unable to start camera";
+        landmarkPredictionContainer.textContent = "Unable to start camera";
     } finally {
         startButton.disabled = false;
     }
@@ -94,7 +102,8 @@ function stop() {
     webcam.stop();
 
     webcamContainer.innerHTML = "";
-    predictionContainer.textContent = "Waiting for camera...";
+    tmPredictionContainer.textContent = "Waiting for camera...";
+    landmarkPredictionContainer.textContent = "Waiting for camera...";
 
     startButton.textContent = "Start Camera";
     startButton.classList.remove("active");
@@ -109,16 +118,17 @@ async function loop() {
 
     webcam.update();
 
+    await predict();
+    await detectHand();
     if (isRunning && webcam === currentWebcam) {
-        detectHand();
-
         animationId = window.requestAnimationFrame(loop);
     }
+
 }
 
 async function predict() {
     const currentWebcam = webcam;
-    const predictions = await model.predict(currentWebcam.canvas);
+    const predictions = await tmModel.predict(currentWebcam.canvas);
 
     if (!isRunning || webcam !== currentWebcam) {
         return;
@@ -160,7 +170,7 @@ async function predict() {
         gesture = "Unknown";
     }
 
-    predictionContainer.innerHTML = `
+    tmPredictionContainer.innerHTML = `
         <div class="gesture">${gesture}</div>
         ${result}
     `;
@@ -214,7 +224,7 @@ async function detectHand() {
             await predictLandmarks(normalized);
         }
     } else {
-        predictionContainer.innerHTML = `
+        landmarkPredictionContainer.innerHTML = `
         <div class="gesture">None</div>
         `;
     }
@@ -348,7 +358,7 @@ document.addEventListener("keydown", function(event) {
 async function predictLandmarks(normalized) {
     const input = tf.tensor2d([normalized]);
 
-    const output = model.predict(input);
+    const output = landmarkModel.predict(input);
 
     const probabilities = await output.data();
 
@@ -396,7 +406,7 @@ function displayPredictions(probabilities) {
         `;
     }
 
-    predictionContainer.innerHTML = `
+    landmarkPredictionContainer.innerHTML = `
     <div class="gesture">${gesture}</div>
     ${result}
     `;
